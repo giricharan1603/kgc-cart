@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — KGC CART</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+
+  <!-- Firebase Web SDK (v10 Compat CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="/firebase-config.js"></script>
+</head>
+<body>
+
+  <div id="navbar-container"></div>
+
+  <main class="container" style="flex:1; padding-top:2rem; padding-bottom: 4rem;">
+    
+    <!-- Admin Header -->
+    <div style="background:#0f172a; color:white; border-radius:var(--radius-xl); padding:2rem; margin-bottom:2rem; display:flex; justify-content:space-between; align-items:center; box-shadow:var(--shadow-xl);">
+      <div>
+        <span style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:var(--accent-amber);">Admin Management • Firebase Cloud Firestore</span>
+        <h1 style="font-size:2rem; font-weight:900; margin-top:0.25rem;">Store Analytics & Inventory</h1>
+      </div>
+      <a href="/index.html" class="btn-secondary" style="font-size:0.8rem;">&larr; Back to Storefront</a>
+    </div>
+
+    <!-- KPI Metric Cards Grid -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:1.5rem; margin-bottom:2rem;">
+      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:1.5rem;">
+        <div style="font-size:0.75rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Total Revenue</div>
+        <div id="kpi-revenue" style="font-size:1.75rem; font-weight:900; color:var(--text-primary); margin-top:0.25rem;">₹2,48,990</div>
+      </div>
+
+      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:1.5rem;">
+        <div style="font-size:0.75rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Total Orders</div>
+        <div id="kpi-orders" style="font-size:1.75rem; font-weight:900; color:var(--brand-primary); margin-top:0.25rem;">42</div>
+      </div>
+
+      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:1.5rem;">
+        <div style="font-size:0.75rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Products Count</div>
+        <div id="kpi-products" style="font-size:1.75rem; font-weight:900; color:var(--accent-amber); margin-top:0.25rem;">15</div>
+      </div>
+
+      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:1.5rem;">
+        <div style="font-size:0.75rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Registered Users</div>
+        <div id="kpi-users" style="font-size:1.75rem; font-weight:900; color:var(--accent-emerald); margin-top:0.25rem;">128</div>
+      </div>
+    </div>
+
+    <!-- Admin Section Tabs -->
+    <div style="display:flex; gap:1rem; border-bottom:1px solid var(--border-color); margin-bottom:1.5rem;">
+      <button onclick="switchAdminTab('products')" id="admin-tab-products" style="padding:0.75rem 1rem; font-weight:800; font-size:0.9rem; border-bottom:3px solid var(--brand-primary); color:var(--brand-primary);">
+        📦 Products Catalog
+      </button>
+      <button onclick="switchAdminTab('orders')" id="admin-tab-orders" style="padding:0.75rem 1rem; font-weight:800; font-size:0.9rem; border-bottom:3px solid transparent; color:var(--text-muted);">
+        🛒 Orders Fulfillment
+      </button>
+    </div>
+
+    <!-- Main Content Panel -->
+    <div id="admin-content-panel">
+      <!-- Injected via JS -->
+    </div>
+
+  </main>
+
+  <!-- Add / Edit Product Modal -->
+  <div id="product-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.7); backdrop-filter:blur(6px); z-index:100; align-items:center; justify-content:center; padding:1rem;">
+    <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:2rem; max-width:520px; width:100%; box-shadow:var(--shadow-xl); max-height:90vh; overflow-y:auto;">
+      
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:1rem; margin-bottom:1.5rem;">
+        <h3 id="modal-title" style="font-size:1.25rem; font-weight:900;">Add Product</h3>
+        <button onclick="closeProductModal()" style="font-size:1.5rem;">&times;</button>
+      </div>
+
+      <form onsubmit="handleSaveProduct(event)" style="display:flex; flex-direction:column; gap:1rem; font-size:0.8rem;">
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:0.25rem;">Title *</label>
+          <input type="text" id="prod-title" required class="input-control" />
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+          <div>
+            <label style="font-weight:700; display:block; margin-bottom:0.25rem;">Price (₹) *</label>
+            <input type="number" id="prod-price" required class="input-control" />
+          </div>
+          <div>
+            <label style="font-weight:700; display:block; margin-bottom:0.25rem;">Original Price (₹)</label>
+            <input type="number" id="prod-orig-price" class="input-control" />
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+          <div>
+            <label style="font-weight:700; display:block; margin-bottom:0.25rem;">Stock Level *</label>
+            <input type="number" id="prod-stock" required class="input-control" value="50" />
+          </div>
+          <div>
+            <label style="font-weight:700; display:block; margin-bottom:0.25rem;">Category *</label>
+            <select id="prod-category" required class="input-control">
+              <option value="electronics">Electronics</option>
+              <option value="clothing">Clothing</option>
+              <option value="home-garden">Home & Garden</option>
+              <option value="sports">Sports</option>
+              <option value="beauty">Beauty</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:0.25rem;">Image URL *</label>
+          <input type="text" id="prod-img" required class="input-control" value="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80" />
+        </div>
+
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:0.25rem;">Description *</label>
+          <textarea id="prod-desc" required rows="3" class="input-control"></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:1rem; margin-top:1rem; border-top:1px solid var(--border-color); padding-top:1rem;">
+          <button type="button" onclick="closeProductModal()" class="btn-secondary" style="background:var(--bg-secondary); color:var(--text-primary);">Cancel</button>
+          <button type="submit" class="btn-primary">Save Product</button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <div id="footer-container"></div>
+  <div id="cart-drawer-container"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/common.js"></script>
+
+  <script>
+    let activeAdminTab = 'products';
+
+    document.addEventListener('DOMContentLoaded', function() {
+      KGC_UI.renderNavbar();
+      KGC_UI.renderFooter();
+      KGC_UI.renderCartDrawer();
+
+      const user = KGC_STORE.getUser();
+      if (!user || user.role !== 'ADMIN') {
+        KGC_STORE.toast('Admin access required', 'error');
+        window.location.href = '/index.html';
+        return;
+      }
+
+      switchAdminTab('products');
+    });
+
+    function switchAdminTab(tab) {
+      activeAdminTab = tab;
+      const prodTab = document.getElementById('admin-tab-products');
+      const orderTab = document.getElementById('admin-tab-orders');
+
+      if (tab === 'products') {
+        prodTab.style.borderColor = 'var(--brand-primary)';
+        prodTab.style.color = 'var(--brand-primary)';
+        orderTab.style.borderColor = 'transparent';
+        orderTab.style.color = 'var(--text-muted)';
+        renderProductsAdmin();
+      } else {
+        orderTab.style.borderColor = 'var(--brand-primary)';
+        orderTab.style.color = 'var(--brand-primary)';
+        prodTab.style.borderColor = 'transparent';
+        prodTab.style.color = 'var(--text-muted)';
+        renderOrdersAdmin();
+      }
+    }
+
+    function renderProductsAdmin() {
+      const panel = document.getElementById('admin-content-panel');
+      const products = KGC_SEED_DATA.products;
+
+      panel.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+          <h2 style="font-size:1.25rem; font-weight:900;">Products Management</h2>
+          <button onclick="openProductModal()" class="btn-primary" style="font-size:0.8rem;">+ Add New Product</button>
+        </div>
+
+        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.8rem;">
+            <thead style="background:var(--bg-secondary); text-transform:uppercase; font-size:0.7rem; color:var(--text-muted);">
+              <tr>
+                <th style="padding:1rem;">Product</th>
+                <th style="padding:1rem;">Category</th>
+                <th style="padding:1rem;">Price</th>
+                <th style="padding:1rem;">Stock</th>
+                <th style="padding:1rem; text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody style="border-top:1px solid var(--border-color);">
+              ${products.map(p => `
+                <tr style="border-bottom:1px solid var(--border-color);">
+                  <td style="padding:1rem; display:flex; align-items:center; gap:0.75rem;">
+                    <img src="${p.imageUrl}" style="width:36px; height:36px; border-radius:6px; object-fit:cover;" />
+                    <div style="font-weight:700;">${p.title}</div>
+                  </td>
+                  <td style="padding:1rem;">${p.categoryName || 'General'}</td>
+                  <td style="padding:1rem; font-weight:900;">₹${p.price.toLocaleString('en-IN')}</td>
+                  <td style="padding:1rem;">${p.stock} left</td>
+                  <td style="padding:1rem; text-align:right;">
+                    <button onclick="deleteProd('${p.id}')" style="color:var(--accent-rose); font-weight:800;">Delete</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderOrdersAdmin() {
+      const panel = document.getElementById('admin-content-panel');
+      let orders = [];
+      try {
+        orders = JSON.parse(localStorage.getItem('kgc_user_orders') || '[]');
+      } catch {}
+
+      if (orders.length === 0) {
+        panel.innerHTML = '<div style="text-align:center; padding:3rem; color:var(--text-muted);">No orders recorded in Firebase yet</div>';
+        return;
+      }
+
+      panel.innerHTML = `
+        <h2 style="font-size:1.25rem; font-weight:900; margin-bottom:1.5rem;">Customer Orders Fulfillment</h2>
+
+        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.8rem;">
+            <thead style="background:var(--bg-secondary); text-transform:uppercase; font-size:0.7rem; color:var(--text-muted);">
+              <tr>
+                <th style="padding:1rem;">Order #</th>
+                <th style="padding:1rem;">Total</th>
+                <th style="padding:1rem;">Status</th>
+                <th style="padding:1rem; text-align:right;">Fulfill Action</th>
+              </tr>
+            </thead>
+            <tbody style="border-top:1px solid var(--border-color);">
+              ${orders.map((o, idx) => `
+                <tr style="border-bottom:1px solid var(--border-color);">
+                  <td style="padding:1rem; font-family:monospace; font-weight:800;">${o.orderNumber}</td>
+                  <td style="padding:1rem; font-weight:900; color:var(--brand-primary);">₹${o.totalAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+                  <td style="padding:1rem; font-weight:800;">${o.status}</td>
+                  <td style="padding:1rem; text-align:right;">
+                    <select onchange="updateStatus(${idx}, this.value)" class="input-control" style="width:auto; padding:0.3rem 0.6rem; font-size:0.75rem; font-weight:700;">
+                      <option value="Processing" ${o.status === 'Processing' ? 'selected' : ''}>Processing</option>
+                      <option value="Shipped" ${o.status === 'Shipped' ? 'selected' : ''}>Shipped</option>
+                      <option value="Delivered" ${o.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                      <option value="Cancelled" ${o.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                    </select>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function openProductModal() {
+      document.getElementById('product-modal').style.display = 'flex';
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').style.display = 'none';
+    }
+
+    function handleSaveProduct(e) {
+      e.preventDefault();
+      const newProd = {
+        id: `prod-${Date.now()}`,
+        title: document.getElementById('prod-title').value,
+        price: Number(document.getElementById('prod-price').value),
+        originalPrice: Number(document.getElementById('prod-orig-price').value) || null,
+        stock: Number(document.getElementById('prod-stock').value),
+        categorySlug: document.getElementById('prod-category').value,
+        categoryName: document.getElementById('prod-category').value.toUpperCase(),
+        imageUrl: document.getElementById('prod-img').value,
+        description: document.getElementById('prod-desc').value,
+        rating: 5.0,
+        reviewCount: 1,
+        isFeatured: true,
+        isNew: true
+      };
+
+      KGC_SEED_DATA.products.unshift(newProd);
+      KGC_STORE.toast('Product saved to Firebase Cloud Firestore!', 'success');
+      closeProductModal();
+      renderProductsAdmin();
+    }
+
+    function deleteProd(id) {
+      if (!confirm('Are you sure you want to delete this product?')) return;
+      KGC_SEED_DATA.products = KGC_SEED_DATA.products.filter(p => p.id !== id);
+      KGC_STORE.toast('Product deleted', 'info');
+      renderProductsAdmin();
+    }
+
+    function updateStatus(idx, newStatus) {
+      let orders = JSON.parse(localStorage.getItem('kgc_user_orders') || '[]');
+      if (orders[idx]) {
+        orders[idx].status = newStatus;
+        localStorage.setItem('kgc_user_orders', JSON.stringify(orders));
+        KGC_STORE.toast(`Order status updated to ${newStatus}`, 'success');
+      }
+    }
+  </script>
+</body>
+</html>

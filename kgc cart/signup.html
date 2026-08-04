@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up — KGC CART</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+
+  <!-- Firebase Web SDK (v10 Compat CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="/firebase-config.js"></script>
+</head>
+<body>
+
+  <div id="navbar-container"></div>
+
+  <main class="container" style="flex:1; display:flex; align-items:center; justify-content:center; padding: 4rem 1rem;">
+    <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:2.5rem; max-width:440px; width:100%; box-shadow:var(--shadow-xl); display:flex; flex-direction:column; gap:1.5rem;">
+      
+      <div style="text-align:center;">
+        <a href="/index.html" class="brand-logo" style="justify-content:center; margin-bottom:0.5rem;">
+          <span class="brand-badge">🛒</span>
+          <span>KGC <span style="color:var(--text-primary);">CART</span></span>
+        </a>
+        <h2 style="font-size:1.5rem; font-weight:900;">Create Your Account</h2>
+        <p style="font-size:0.8rem; color:var(--text-muted);">Join KGC CART powered by Firebase Auth</p>
+      </div>
+
+      <form onsubmit="handleSignup(event)" style="display:flex; flex-direction:column; gap:1rem;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">First Name *</label>
+            <input type="text" id="reg-fn" required class="input-control" />
+          </div>
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">Last Name *</label>
+            <input type="text" id="reg-ln" required class="input-control" />
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">Email Address *</label>
+          <input type="email" id="reg-email" required class="input-control" />
+        </div>
+
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">Password *</label>
+          <input type="password" id="reg-pass" required minlength="6" class="input-control" />
+        </div>
+
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">Phone Number</label>
+          <input type="tel" id="reg-phone" class="input-control" />
+        </div>
+
+        <button type="submit" class="btn-primary" style="justify-content:center; padding:0.85rem; margin-top:0.5rem;">
+          Create Account &rarr;
+        </button>
+      </form>
+
+      <div style="text-align:center; font-size:0.8rem; color:var(--text-muted); border-top:1px solid var(--border-color); padding-top:1rem;">
+        Already have an account? <a href="/login.html" style="font-weight:800; color:var(--brand-primary);">Log In</a>
+      </div>
+
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+  <div id="cart-drawer-container"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/common.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      KGC_UI.renderNavbar();
+      KGC_UI.renderFooter();
+      KGC_UI.renderCartDrawer();
+    });
+
+    function handleSignup(e) {
+      e.preventDefault();
+      const firstName = document.getElementById('reg-fn').value;
+      const lastName = document.getElementById('reg-ln').value;
+      const email = document.getElementById('reg-email').value;
+
+      const user = {
+        firstName,
+        lastName,
+        email,
+        role: 'CUSTOMER',
+        avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'
+      };
+
+      KGC_STORE.setSession(user);
+      KGC_STORE.toast(`Account created! Welcome, ${firstName}.`, 'success');
+      window.location.href = '/index.html';
+    }
+  </script>
+</body>
+</html>

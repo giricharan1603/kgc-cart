@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Catalog — KGC CART</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+
+  <!-- Firebase Web SDK (v10 Compat CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="/firebase-config.js"></script>
+</head>
+<body>
+
+  <div id="navbar-container"></div>
+
+  <main class="container" style="flex:1; padding-bottom: 4rem;">
+    
+    <!-- Shop Header -->
+    <div style="background:#0f172a; color:white; border-radius:var(--radius-xl); padding:3rem; margin-top:1.5rem; margin-bottom:2rem; box-shadow:var(--shadow-xl);">
+      <div style="max-width:36rem;">
+        <span style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:#818cf8;">Firebase Catalog</span>
+        <h1 style="font-size:2.5rem; font-weight:900; margin:0.5rem 0 1rem; letter-spacing:-0.03em;">Explore All Products</h1>
+        
+        <!-- Live Debounced Search Input -->
+        <div style="position:relative;">
+          <input
+            type="text"
+            id="shop-search-input"
+            class="input-control"
+            placeholder="Search products by title, tag or description..."
+            style="background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.2); color:white; border-radius:var(--radius-full); padding-left:1.25rem;"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Shop Grid & Sidebar Layout -->
+    <div style="display:grid; grid-template-columns: 260px 1fr; gap:2rem; align-items:start;">
+      
+      <!-- Filter Sidebar -->
+      <aside style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:1.5rem; position:sticky; top:5rem; display:flex; flex-direction:column; gap:1.5rem; box-shadow:var(--shadow-sm);">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:0.75rem;">
+          <h3 style="font-size:0.9rem; font-weight:800;">Filters</h3>
+          <button onclick="resetFilters()" style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Reset</button>
+        </div>
+
+        <!-- Categories -->
+        <div>
+          <h4 style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.5rem;">Categories</h4>
+          <div id="category-filter-list" style="display:flex; flex-direction:column; gap:0.25rem;">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Price Range Slider -->
+        <div style="border-top:1px solid var(--border-color); padding-top:1rem;">
+          <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800; margin-bottom:0.5rem;">
+            <span>Max Price</span>
+            <span id="price-slider-value" style="color:var(--brand-primary);">₹50,000</span>
+          </div>
+          <input
+            type="range"
+            id="price-range-slider"
+            min="0"
+            max="50000"
+            step="500"
+            value="50000"
+            style="width:100%; accent-color:var(--brand-primary);"
+          />
+        </div>
+
+        <!-- Sort Select -->
+        <div style="border-top:1px solid var(--border-color); padding-top:1rem;">
+          <h4 style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.5rem;">Sort By</h4>
+          <select id="sort-select" class="input-control" style="padding:0.5rem; font-size:0.8rem; font-weight:700;">
+            <option value="newest">Newest Arrivals</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+            <option value="rating">Top Rated</option>
+          </select>
+        </div>
+      </aside>
+
+      <!-- Main Products Grid -->
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; font-size:0.8rem; color:var(--text-muted);">
+          <div>Showing <strong id="products-count" style="color:var(--text-primary);">0</strong> products</div>
+        </div>
+
+        <div id="shop-products-grid" class="product-grid">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <div id="footer-container"></div>
+  <div id="cart-drawer-container"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/common.js"></script>
+
+  <script>
+    let filterState = {
+      search: '',
+      category: 'all',
+      maxPrice: 50000,
+      sort: 'newest',
+      featured: false,
+      isNew: false
+    };
+
+    let debounceTimer;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      KGC_UI.renderNavbar();
+      KGC_UI.renderFooter();
+      KGC_UI.renderCartDrawer();
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('search')) filterState.search = params.get('search');
+      if (params.get('category')) filterState.category = params.get('category');
+      if (params.get('featured')) filterState.featured = params.get('featured') === 'true';
+      if (params.get('isNew')) filterState.isNew = params.get('isNew') === 'true';
+
+      const searchInput = document.getElementById('shop-search-input');
+      if (searchInput) {
+        searchInput.value = filterState.search;
+        searchInput.addEventListener('input', function(e) {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => {
+            filterState.search = e.target.value;
+            renderProducts();
+          }, 300);
+        });
+      }
+
+      const priceSlider = document.getElementById('price-range-slider');
+      if (priceSlider) {
+        priceSlider.addEventListener('input', function(e) {
+          filterState.maxPrice = Number(e.target.value);
+          document.getElementById('price-slider-value').innerText = `₹${filterState.maxPrice.toLocaleString('en-IN')}`;
+          renderProducts();
+        });
+      }
+
+      const sortSelect = document.getElementById('sort-select');
+      if (sortSelect) {
+        sortSelect.addEventListener('change', function(e) {
+          filterState.sort = e.target.value;
+          renderProducts();
+        });
+      }
+
+      renderCategoryFilters();
+      renderProducts();
+    });
+
+    function renderCategoryFilters() {
+      const container = document.getElementById('category-filter-list');
+      if (!container) return;
+
+      let html = `
+        <button onclick="selectCategory('all')" style="text-align:left; padding:0.4rem 0.6rem; border-radius:var(--radius-md); font-size:0.8rem; font-weight:700; ${filterState.category === 'all' ? 'background:var(--brand-primary); color:white;' : 'color:var(--text-secondary);'}">
+          All Categories
+        </button>
+      `;
+
+      KGC_SEED_DATA.categories.forEach(cat => {
+        const isSelected = filterState.category === cat.slug;
+        html += `
+          <button onclick="selectCategory('${cat.slug}')" style="text-align:left; padding:0.4rem 0.6rem; border-radius:var(--radius-md); font-size:0.8rem; font-weight:700; ${isSelected ? 'background:var(--brand-primary); color:white;' : 'color:var(--text-secondary);'}">
+            ${cat.icon} ${cat.name}
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function selectCategory(catSlug) {
+      filterState.category = catSlug;
+      renderCategoryFilters();
+      renderProducts();
+    }
+
+    function resetFilters() {
+      filterState = { search: '', category: 'all', maxPrice: 50000, sort: 'newest', featured: false, isNew: false };
+      document.getElementById('shop-search-input').value = '';
+      document.getElementById('price-range-slider').value = 50000;
+      document.getElementById('price-slider-value').innerText = '₹50,000';
+      document.getElementById('sort-select').value = 'newest';
+      renderCategoryFilters();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('shop-products-grid');
+      const countEl = document.getElementById('products-count');
+
+      let filtered = [...KGC_SEED_DATA.products];
+
+      if (filterState.category !== 'all') {
+        filtered = filtered.filter(p => p.categorySlug === filterState.category);
+      }
+
+      if (filterState.search.trim()) {
+        const q = filterState.search.toLowerCase();
+        filtered = filtered.filter(p => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+      }
+
+      filtered = filtered.filter(p => p.price <= filterState.maxPrice);
+
+      if (filterState.featured) {
+        filtered = filtered.filter(p => p.isFeatured);
+      }
+
+      if (filterState.isNew) {
+        filtered = filtered.filter(p => p.isNew);
+      }
+
+      if (filterState.sort === 'price-low') {
+        filtered.sort((a, b) => a.price - b.price);
+      } else if (filterState.sort === 'price-high') {
+        filtered.sort((a, b) => b.price - a.price);
+      } else if (filterState.sort === 'rating') {
+        filtered.sort((a, b) => b.rating - a.rating);
+      }
+
+      if (countEl) countEl.innerText = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column:1/-1; text-align:center; padding:4rem; background:var(--bg-card); border-radius:var(--radius-xl); border:1px solid var(--border-color);">
+            <div style="font-size:3rem; margin-bottom:1rem;">🔍</div>
+            <h3 style="font-size:1.2rem; font-weight:800;">No matching products</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0.5rem;">Try adjusting your search term or price slider filters.</p>
+            <button onclick="resetFilters()" class="btn-primary" style="margin-top:1.5rem; font-size:0.8rem;">Clear Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => KGC_UI.renderProductCard(p)).join('');
+    }
+  </script>
+</body>
+</html>

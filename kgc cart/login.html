@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — KGC CART</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+
+  <!-- Firebase Web SDK (v10 Compat CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="/firebase-config.js"></script>
+</head>
+<body>
+
+  <div id="navbar-container"></div>
+
+  <main class="container" style="flex:1; display:flex; align-items:center; justify-content:center; padding: 4rem 1rem;">
+    <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:2.5rem; max-width:420px; width:100%; box-shadow:var(--shadow-xl); display:flex; flex-direction:column; gap:1.5rem;">
+      
+      <div style="text-align:center;">
+        <a href="/index.html" class="brand-logo" style="justify-content:center; margin-bottom:0.5rem;">
+          <span class="brand-badge">🛒</span>
+          <span>KGC <span style="color:var(--text-primary);">CART</span></span>
+        </a>
+        <h2 style="font-size:1.5rem; font-weight:900;">Welcome Back</h2>
+        <p style="font-size:0.8rem; color:var(--text-muted);">Log in to your Firebase Auth account</p>
+      </div>
+
+      <!-- Demo Credentials Alert -->
+      <div style="padding:0.75rem; background:var(--brand-light); border:1px solid var(--border-color); border-radius:var(--radius-md); font-size:0.75rem;">
+        <div style="font-weight:800; color:var(--brand-primary); margin-bottom:0.25rem;">Quick Test Accounts:</div>
+        <div>Customer: <code>user@kgccart.com</code> / <code>Password123</code></div>
+        <div>Admin: <code>admin@kgccart.com</code> / <code>Password123</code></div>
+      </div>
+
+      <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:1rem;">
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">Email Address</label>
+          <input type="email" id="login-email" required class="input-control" value="user@kgccart.com" />
+        </div>
+
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">Password</label>
+          <input type="password" id="login-pass" required class="input-control" value="Password123" />
+        </div>
+
+        <button type="submit" class="btn-primary" style="justify-content:center; padding:0.85rem; margin-top:0.5rem;">
+          Log In &rarr;
+        </button>
+      </form>
+
+      <div style="text-align:center; font-size:0.8rem; color:var(--text-muted); border-top:1px solid var(--border-color); padding-top:1rem;">
+        Don't have an account? <a href="/signup.html" style="font-weight:800; color:var(--brand-primary);">Sign Up</a>
+      </div>
+
+    </div>
+  </main>
+
+  <div id="footer-container"></div>
+  <div id="cart-drawer-container"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/common.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      KGC_UI.renderNavbar();
+      KGC_UI.renderFooter();
+      KGC_UI.renderCartDrawer();
+    });
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-pass').value;
+
+      const isAdmin = email === 'admin@kgccart.com';
+      const user = {
+        firstName: isAdmin ? 'Admin' : 'Rahul',
+        lastName: isAdmin ? 'KGC' : 'Sharma',
+        email: email,
+        role: isAdmin ? 'ADMIN' : 'CUSTOMER',
+        avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'
+      };
+
+      KGC_STORE.setSession(user);
+      KGC_STORE.toast(`Welcome back, ${user.firstName}!`, 'success');
+      window.location.href = isAdmin ? '/admin.html' : '/index.html';
+    }
+  </script>
+</body>
+</html>

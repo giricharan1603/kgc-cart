@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Account — KGC CART</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+
+  <!-- Firebase Web SDK (v10 Compat CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="/firebase-config.js"></script>
+</head>
+<body>
+
+  <div id="navbar-container"></div>
+
+  <main class="container" style="flex:1; padding-top:2rem; padding-bottom: 4rem;">
+    
+    <!-- User Banner -->
+    <div style="background:#0f172a; color:white; border-radius:var(--radius-xl); padding:2rem; margin-bottom:2rem; display:flex; align-items:center; justify-content:space-between; box-shadow:var(--shadow-xl);">
+      <div style="display:flex; align-items:center; gap:1rem;">
+        <img id="user-avatar-img" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150" style="width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid var(--brand-primary);" />
+        <div>
+          <h1 id="user-name-title" style="font-size:1.5rem; font-weight:900;">Customer Dashboard</h1>
+          <p id="user-email-subtitle" style="font-size:0.8rem; color:#94a3b8;">user@kgccart.com</p>
+        </div>
+      </div>
+      <div id="admin-portal-link"></div>
+    </div>
+
+    <!-- Main Grid -->
+    <div style="display:grid; grid-template-columns: 240px 1fr; gap:2rem; align-items:start;">
+      
+      <!-- Sidebar Nav -->
+      <aside style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:1rem; display:flex; flex-direction:column; gap:0.25rem;">
+        <button onclick="switchTab('orders')" id="tab-btn-orders" class="btn-secondary" style="width:100%; text-align:left; justify-content:flex-start; padding:0.75rem 1rem; border:none; font-size:0.85rem;">📦 Order History</button>
+        <button onclick="switchTab('wishlist')" id="tab-btn-wishlist" class="btn-secondary" style="width:100%; text-align:left; justify-content:flex-start; padding:0.75rem 1rem; border:none; font-size:0.85rem;">❤️ Saved Wishlist</button>
+        <button onclick="switchTab('settings')" id="tab-btn-settings" class="btn-secondary" style="width:100%; text-align:left; justify-content:flex-start; padding:0.75rem 1rem; border:none; font-size:0.85rem;">⚙️ Profile Settings</button>
+        
+        <button onclick="KGC_STORE.logout()" style="width:100%; text-align:left; padding:0.75rem 1rem; color:var(--accent-rose); font-weight:800; font-size:0.85rem; border-top:1px solid var(--border-color); margin-top:1rem;">🚪 Log Out</button>
+      </aside>
+
+      <!-- Main Content Area -->
+      <div id="account-main-content" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:2rem; box-shadow:var(--shadow-sm);">
+        <!-- Injected via JS -->
+      </div>
+
+    </div>
+
+  </main>
+
+  <div id="footer-container"></div>
+  <div id="cart-drawer-container"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/common.js"></script>
+
+  <script>
+    let activeTab = 'orders';
+
+    document.addEventListener('DOMContentLoaded', function() {
+      KGC_UI.renderNavbar();
+      KGC_UI.renderFooter();
+      KGC_UI.renderCartDrawer();
+
+      const user = KGC_STORE.getUser();
+      if (!user) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      document.getElementById('user-name-title').innerText = `${user.firstName || 'User'} ${user.lastName || ''}`;
+      document.getElementById('user-email-subtitle').innerText = user.email || '';
+      if (user.avatarUrl) document.getElementById('user-avatar-img').src = user.avatarUrl;
+      if (user.role === 'ADMIN') {
+        document.getElementById('admin-portal-link').innerHTML = `
+          <a href="/admin.html" class="btn-primary" style="background:var(--accent-amber); color:#0f172a; font-weight:900;">🛡️ Admin Portal</a>
+        `;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab')) activeTab = params.get('tab');
+
+      switchTab(activeTab);
+    });
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('aside button').forEach(b => b.style.background = 'transparent');
+      const activeBtn = document.getElementById(`tab-btn-${tab}`);
+      if (activeBtn) activeBtn.style.background = 'var(--brand-light)';
+
+      const content = document.getElementById('account-main-content');
+
+      if (tab === 'orders') {
+        let orders = [];
+        try {
+          orders = JSON.parse(localStorage.getItem('kgc_user_orders') || '[]');
+        } catch {}
+
+        if (orders.length === 0) {
+          content.innerHTML = `
+            <div style="text-align:center; padding:3rem;">
+              <div style="font-size:3rem; margin-bottom:1rem;">📦</div>
+              <h3 style="font-size:1.2rem; font-weight:800;">No orders placed yet</h3>
+              <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0.5rem;">Your orders will appear here after checkout.</p>
+              <a href="/shop.html" class="btn-primary" style="margin-top:1.5rem; font-size:0.8rem;">Start Shopping</a>
+            </div>
+          `;
+          return;
+        }
+
+        content.innerHTML = `
+          <h2 style="font-size:1.25rem; font-weight:900; margin-bottom:1.5rem;">My Orders</h2>
+          <div style="display:flex; flex-direction:column; gap:1.5rem;">
+            ${orders.map(o => `
+              <div style="border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:1.25rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:0.75rem; margin-bottom:0.75rem; font-size:0.8rem;">
+                  <div><strong>Order #:</strong> <span style="font-family:monospace; color:var(--brand-primary);">${o.orderNumber}</span></div>
+                  <div><strong>Total:</strong> ₹${o.totalAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div>
+                  <div style="font-weight:800; color:var(--accent-emerald);">${o.status}</div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                  ${(o.items || []).map(i => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem;">
+                      <span>${i.title} (x${i.quantity})</span>
+                      <strong>₹${(i.price * i.quantity).toLocaleString('en-IN')}</strong>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (tab === 'wishlist') {
+        const wishIds = KGC_STORE.getWishlist();
+        const wishedProds = KGC_SEED_DATA.products.filter(p => wishIds.includes(p.id));
+
+        if (wishedProds.length === 0) {
+          content.innerHTML = `
+            <div style="text-align:center; padding:3rem;">
+              <div style="font-size:3rem; margin-bottom:1rem;">❤️</div>
+              <h3 style="font-size:1.2rem; font-weight:800;">Your Wishlist is Empty</h3>
+              <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0.5rem;">Tap the heart icon on any product to save items.</p>
+              <a href="/shop.html" class="btn-primary" style="margin-top:1.5rem; font-size:0.8rem;">Browse Products</a>
+            </div>
+          `;
+          return;
+        }
+
+        content.innerHTML = `
+          <h2 style="font-size:1.25rem; font-weight:900; margin-bottom:1.5rem;">Saved Wishlist (${wishedProds.length})</h2>
+          <div class="product-grid">
+            ${wishedProds.map(p => KGC_UI.renderProductCard(p)).join('')}
+          </div>
+        `;
+      } else if (tab === 'settings') {
+        const user = KGC_STORE.getUser();
+        content.innerHTML = `
+          <h2 style="font-size:1.25rem; font-weight:900; margin-bottom:1.5rem;">Profile Settings</h2>
+          <form onsubmit="handleSaveSettings(event)" style="display:flex; flex-direction:column; gap:1rem; max-width:480px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+              <div>
+                <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">First Name</label>
+                <input type="text" id="set-fn" required class="input-control" value="${user?.firstName || ''}" />
+              </div>
+              <div>
+                <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">Last Name</label>
+                <input type="text" id="set-ln" required class="input-control" value="${user?.lastName || ''}" />
+              </div>
+            </div>
+
+            <div>
+              <label style="font-size:0.75rem; font-weight:700; display:block; margin-bottom:0.25rem;">Phone Number</label>
+              <input type="tel" id="set-phone" class="input-control" value="${user?.phone || ''}" />
+            </div>
+
+            <button type="submit" class="btn-primary" style="align-self:flex-start; margin-top:0.5rem;">Save Changes</button>
+          </form>
+        `;
+      }
+    }
+
+    function handleSaveSettings(e) {
+      e.preventDefault();
+      const user = KGC_STORE.getUser() || {};
+      user.firstName = document.getElementById('set-fn').value;
+      user.lastName = document.getElementById('set-ln').value;
+      user.phone = document.getElementById('set-phone').value;
+
+      KGC_STORE.setSession(user);
+      KGC_STORE.toast('Profile settings updated successfully!', 'success');
+      document.getElementById('user-name-title').innerText = `${user.firstName} ${user.lastName}`;
+    }
+  </script>
+</body>
+</html>

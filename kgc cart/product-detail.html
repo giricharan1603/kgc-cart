@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Details — KGC CART</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+
+  <!-- Firebase Web SDK (v10 Compat CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="/firebase-config.js"></script>
+</head>
+<body>
+
+  <div id="navbar-container"></div>
+
+  <main class="container" style="flex:1; padding-top:2rem; padding-bottom: 4rem;">
+    
+    <div id="product-detail-container">
+      <div style="text-align:center; padding:4rem;">Loading product details...</div>
+    </div>
+
+    <!-- Related Products -->
+    <section style="margin-top: 4rem;">
+      <h3 style="font-size:1.5rem; font-weight:900; margin-bottom:1.5rem;">Related Products</h3>
+      <div id="related-products-grid" class="product-grid"></div>
+    </section>
+
+  </main>
+
+  <div id="footer-container"></div>
+  <div id="cart-drawer-container"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/common.js"></script>
+
+  <script>
+    let currentProduct = null;
+    let quantity = 1;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      KGC_UI.renderNavbar();
+      KGC_UI.renderFooter();
+      KGC_UI.renderCartDrawer();
+
+      const params = new URLSearchParams(window.location.search);
+      const prodId = params.get('id');
+
+      if (!prodId) {
+        window.location.href = '/shop.html';
+        return;
+      }
+
+      currentProduct = KGC_SEED_DATA.products.find(p => p.slug === prodId || p.id === prodId);
+
+      if (!currentProduct) {
+        document.getElementById('product-detail-container').innerHTML = `
+          <div style="text-align:center; padding:4rem;">
+            <h3 style="font-size:1.5rem; font-weight:800;">Product Not Found</h3>
+            <a href="/shop.html" class="btn-primary" style="margin-top:1rem;">Back to Shop Catalog</a>
+          </div>
+        `;
+        return;
+      }
+
+      renderDetail();
+
+      const related = KGC_SEED_DATA.products.filter(p => p.categorySlug === currentProduct.categorySlug && p.id !== currentProduct.id);
+      document.getElementById('related-products-grid').innerHTML = related.slice(0, 4).map(p => KGC_UI.renderProductCard(p)).join('');
+    });
+
+    function renderDetail() {
+      const container = document.getElementById('product-detail-container');
+      if (!container || !currentProduct) return;
+
+      const p = currentProduct;
+      const wishlisted = KGC_STORE.isWishlisted(p.id);
+
+      container.innerHTML = `
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:3rem; align-items:start;">
+          
+          <!-- Left Image -->
+          <div style="aspect-ratio:1/1; border-radius:var(--radius-xl); overflow:hidden; border:1px solid var(--border-color); background:var(--bg-card);">
+            <img src="${p.imageUrl}" alt="${p.title}" style="width:100%; height:100%; object-fit:cover;" />
+          </div>
+
+          <!-- Right Info -->
+          <div style="display:flex; flex-direction:column; gap:1.25rem;">
+            <div>
+              <span class="product-cat">${p.categoryName || 'General'}</span>
+              <h1 style="font-size:2.25rem; font-weight:900; letter-spacing:-0.03em; margin-top:0.25rem;">${p.title}</h1>
+              <div style="font-size:0.85rem; font-weight:700; color:var(--accent-emerald); margin-top:0.5rem;">
+                In Stock (${p.stock || 35} items left)
+              </div>
+            </div>
+
+            <!-- Price -->
+            <div style="padding:1.25rem; background:var(--bg-secondary); border-radius:var(--radius-lg); display:flex; align-items:baseline; gap:0.5rem;">
+              <span style="font-size:2rem; font-weight:900; color:var(--text-primary);">₹${p.price.toLocaleString('en-IN')}</span>
+              ${p.originalPrice ? `<span style="font-size:1rem; color:var(--text-muted); text-decoration:line-through;">₹${p.originalPrice.toLocaleString('en-IN')}</span>` : ''}
+            </div>
+
+            <!-- Description -->
+            <p style="font-size:0.9rem; color:var(--text-secondary); line-height:1.6;">${p.description}</p>
+
+            <!-- Quantity & Actions -->
+            <div style="border-top:1px solid var(--border-color); padding-top:1.5rem; display:flex; flex-direction:column; gap:1rem;">
+              <div style="display:flex; align-items:center; gap:1rem;">
+                <span style="font-size:0.85rem; font-weight:700;">Quantity:</span>
+                <div style="display:flex; align-items:center; border:1px solid var(--border-color); border-radius:var(--radius-md); background:var(--bg-card); padding:0.2rem;">
+                  <button onclick="adjustQty(-1)" style="padding:0.2rem 0.6rem; font-weight:800;">-</button>
+                  <span id="detail-qty" style="padding:0 0.8rem; font-weight:800; font-size:0.9rem;">${quantity}</span>
+                  <button onclick="adjustQty(1)" style="padding:0.2rem 0.6rem; font-weight:800;">+</button>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns: 1fr 1fr 60px; gap:0.75rem;">
+                <button onclick="KGC_STORE.addToCart(${JSON.stringify(p).replace(/"/g, '&quot;')}, quantity); KGC_UI.refresh();" class="btn-secondary" style="background:var(--bg-secondary); color:var(--text-primary); border-color:var(--border-color); justify-content:center;">
+                  🛒 Add to Cart
+                </button>
+
+                <button onclick="KGC_STORE.addToCart(${JSON.stringify(p).replace(/"/g, '&quot;')}, quantity); window.location.href='/checkout.html';" class="btn-primary" style="justify-content:center;">
+                  ⚡ Buy Now
+                </button>
+
+                <button onclick="KGC_STORE.toggleWishlist('${p.id}'); renderDetail();" class="btn-secondary" style="justify-content:center; padding:0; ${wishlisted ? 'background:var(--accent-rose); color:white;' : ''}">
+                  ❤️
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      `;
+    }
+
+    function adjustQty(delta) {
+      quantity = Math.max(1, quantity + delta);
+      const qtyEl = document.getElementById('detail-qty');
+      if (qtyEl) qtyEl.innerText = quantity;
+    }
+  </script>
+</body>
+</html>

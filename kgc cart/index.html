@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KGC CART — Modern E-Commerce Storefront & Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+
+  <!-- Firebase Web SDK (v10 Compat Mode via Google CDN — Zero node_modules required) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="/firebase-config.js"></script>
+</head>
+<body>
+
+  <!-- Navigation Bar Container -->
+  <div id="navbar-container"></div>
+
+  <!-- Main Content Container -->
+  <main class="container" style="flex:1; padding-bottom: 4rem;">
+    
+    <!-- Hero Banner -->
+    <section class="hero-banner">
+      <div class="hero-grid">
+        <div>
+          <div style="display:inline-flex; align-items:center; gap:0.5rem; background:rgba(99,102,241,0.2); border:1px solid rgba(99,102,241,0.3); padding:0.25rem 0.8rem; border-radius:9999px; font-size:0.75rem; font-weight:800; color:#a5b4fc; text-transform:uppercase;">
+            <span>🔥 Firebase Firestore & Auth • Pure HTML5/CSS/JS</span>
+          </div>
+
+          <h1 class="hero-title">
+            Elevate Your Daily <span style="background: linear-gradient(90deg, #818cf8, #a5b4fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Lifestyle</span>
+          </h1>
+
+          <p class="hero-desc">
+            Explore curated premium products powered by Firebase Cloud Firestore. Enjoy instant search, buy now checkout, zero build steps, and zero node_modules.
+          </p>
+
+          <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+            <a href="/shop.html" class="btn-primary">Shop Catalog &rarr;</a>
+            <a href="/shop.html?featured=true" class="btn-secondary">Explore Deals</a>
+          </div>
+        </div>
+
+        <div style="position:relative;">
+          <div style="aspect-ratio:1/1; border-radius:var(--radius-xl); overflow:hidden; border:1px solid rgba(255,255,255,0.1); box-shadow:var(--shadow-xl);">
+            <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80" style="width:100%; height:100%; object-fit:cover;" alt="Sony Headphones" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Popular Categories -->
+    <section style="margin-top: 3.5rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.5rem;">
+        <h2 style="font-size:1.5rem; font-weight:900; letter-spacing:-0.02em;">Popular Categories</h2>
+        <a href="/shop.html" style="font-size:0.85rem; font-weight:700; color:var(--brand-primary);">View All &rarr;</a>
+      </div>
+
+      <div class="chip-grid">
+        <a href="/shop.html?category=electronics" class="chip-card">
+          <div class="chip-icon">🎧</div>
+          <div style="font-weight:800; font-size:0.85rem;">Electronics</div>
+        </a>
+        <a href="/shop.html?category=clothing" class="chip-card">
+          <div class="chip-icon">👕</div>
+          <div style="font-weight:800; font-size:0.85rem;">Clothing</div>
+        </a>
+        <a href="/shop.html?category=home-garden" class="chip-card">
+          <div class="chip-icon">🏡</div>
+          <div style="font-weight:800; font-size:0.85rem;">Home & Garden</div>
+        </a>
+        <a href="/shop.html?category=sports" class="chip-card">
+          <div class="chip-icon">🏋️</div>
+          <div style="font-weight:800; font-size:0.85rem;">Sports</div>
+        </a>
+        <a href="/shop.html?category=beauty" class="chip-card">
+          <div class="chip-icon">✨</div>
+          <div style="font-weight:800; font-size:0.85rem;">Beauty</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Featured Collections Section -->
+    <section style="margin-top: 3.5rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.5rem;">
+        <div>
+          <h2 style="font-size:1.5rem; font-weight:900; letter-spacing:-0.02em;">Featured Collections</h2>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Handpicked premium items with top customer ratings</p>
+        </div>
+        <a href="/shop.html?featured=true" style="font-size:0.85rem; font-weight:700; color:var(--brand-primary);">Browse All Featured &rarr;</a>
+      </div>
+
+      <div id="featured-products-grid" class="product-grid">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- Limited Time Promo Strip -->
+    <section style="margin-top: 3.5rem; background:var(--brand-primary); color:white; padding:3rem; border-radius:var(--radius-xl); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.5rem; box-shadow:var(--shadow-xl);">
+      <div>
+        <div style="font-weight:800; text-transform:uppercase; font-size:0.75rem; background:rgba(255,255,255,0.2); padding:0.2rem 0.6rem; border-radius:9999px; display:inline-block; margin-bottom:0.5rem;">
+          ⚡ Promo Code: KGC10
+        </div>
+        <h3 style="font-size:1.75rem; font-weight:900;">Use Code "KGC10" for 10% Instant Discount</h3>
+        <p style="font-size:0.9rem; opacity:0.9; margin-top:0.25rem;">Valid on all orders above ₹1,000 across all store categories.</p>
+      </div>
+      <a href="/shop.html" class="btn-secondary" style="background:white; color:var(--brand-primary); font-weight:900;">Claim Offer &rarr;</a>
+    </section>
+
+    <!-- New Arrivals Section -->
+    <section style="margin-top: 3.5rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.5rem;">
+        <div>
+          <h2 style="font-size:1.5rem; font-weight:900; letter-spacing:-0.02em;">New Arrivals</h2>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Fresh additions to our catalog</p>
+        </div>
+        <a href="/shop.html?isNew=true" style="font-size:0.85rem; font-weight:700; color:var(--brand-primary);">View All New &rarr;</a>
+      </div>
+
+      <div id="new-arrivals-grid" class="product-grid">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer Container -->
+  <div id="footer-container"></div>
+
+  <!-- Cart Drawer Container -->
+  <div id="cart-drawer-container"></div>
+
+  <!-- Scripts -->
+  <script src="/js/store.js"></script>
+  <script src="/js/common.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      KGC_UI.renderNavbar();
+      KGC_UI.renderFooter();
+      KGC_UI.renderCartDrawer();
+
+      const featured = KGC_SEED_DATA.products.filter(p => p.isFeatured);
+      const newArrivals = KGC_SEED_DATA.products.filter(p => p.isNew);
+
+      const featGrid = document.getElementById('featured-products-grid');
+      if (featGrid) {
+        featGrid.innerHTML = featured.slice(0, 4).map(p => KGC_UI.renderProductCard(p)).join('');
+      }
+
+      const newGrid = document.getElementById('new-arrivals-grid');
+      if (newGrid) {
+        newGrid.innerHTML = newArrivals.slice(0, 4).map(p => KGC_UI.renderProductCard(p)).join('');
+      }
+    });
+  </script>
+</body>
+</html>
